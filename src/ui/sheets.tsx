@@ -54,8 +54,8 @@ interface Props {
   onAgain: () => void
   /** Watching from the link, once the game ends: a seat's free, take it. */
   onJoin?: () => void
-  /** With friends: the room's link, which the menu shares. */
-  link?: string
+  /** With friends: the room’s code, which the menu copies. */
+  code?: string
   /** With friends, while the game is on: out of it, you may watch to the end. */
   watchable?: boolean
 }
@@ -203,7 +203,7 @@ function Crowned({ character }: { character: number }) {
   )
 }
 
-function End({ game, snap, onLeave, onAgain, onJoin, link, watchable }: Props) {
+function End({ game, snap, onLeave, onAgain, onJoin, code, watchable }: Props) {
   const lang = useLang()
   const { view, cast, watching } = snap
   const { me, phase } = view
@@ -222,7 +222,7 @@ function End({ game, snap, onLeave, onAgain, onJoin, link, watchable }: Props) {
       <Head title={t(lang, 'หมดเวลา', 'Time’s up')} sub={t(lang, `คุณตกรอบในเกมนี้แล้ว${won}`, `You’re out of this game.${won}`)} />
     )
   const watch = watchable && phase.t !== 'over'
-  const back = !!link || me === null
+  const back = !!code || me === null
   return (
     <>
       {head}
@@ -427,7 +427,7 @@ function Log({ snap, setLook }: Props) {
   )
 }
 
-function Menu({ setLook, link }: Props) {
+function Menu({ setLook, code }: Props) {
   const lang = useLang()
   const [sound, setSound] = useState(() => !isMuted())
   const toggle = () => {
@@ -438,7 +438,7 @@ function Menu({ setLook, link }: Props) {
     <>
       <Head title={t(lang, 'เมนู', 'Menu')} />
       <div className="options menu">
-        {link && <Invite link={link} />}
+        {code && <Invite code={code} />}
         <Option onClick={() => setLook('rules')}>
           <HelpIcon />
           {t(lang, 'วิธีเล่น', 'How to play')}

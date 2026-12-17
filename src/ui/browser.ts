@@ -125,16 +125,17 @@ listen(window, 'pointermove', (e) => e.pointerType === 'mouse' && (e.movementX |
 /** How you last reached for the game. */
 export const input = () => last
 
-/** Shares a link: a phone's share sheet on touch, the clipboard otherwise. Call it straight from a tap: a
- *  phone shares only then. 'copied' is worth saying; a share sheet speaks for itself. */
-export async function share(url: string): Promise<'shared' | 'copied' | 'dismissed' | 'failed'> {
-  const native = last === 'touch' && !!navigator.share
+/** Shares a link or copies a room code: a phone's share sheet for URLs on touch, the clipboard otherwise.
+ *  Call it straight from a tap: a phone shares only then. 'copied' is worth saying; a share sheet speaks for itself. */
+export async function share(value: string): Promise<'shared' | 'copied' | 'dismissed' | 'failed'> {
+  const isUrl = /^https?:\/\//.test(value)
+  const native = isUrl && last === 'touch' && !!navigator.share
   try {
     if (native) {
-      await navigator.share({ url })
+      await navigator.share({ url: value })
       return 'shared'
     }
-    await navigator.clipboard.writeText(url)
+    await navigator.clipboard.writeText(value)
     return 'copied'
   } catch (error) {
     return native && error instanceof DOMException && error.name === 'AbortError' ? 'dismissed' : 'failed'

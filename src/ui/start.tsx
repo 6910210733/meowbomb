@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Characters, NameLength, characters, clip, faceAt, facesAfter, freeFaces, type Table } from '../lobby'
+import { Characters, NameLength, asCode, characters, clip, faceAt, facesAfter, freeFaces, type Table } from '../lobby'
 import { Seated } from './avatar'
 import { after } from './browser'
 import { Time } from './design'
@@ -27,10 +27,12 @@ interface Join {
 interface Solo {
   onPlay: () => void
   onFriends: () => void
+  onJoinCode: (code: string) => void
 }
 
 export function Start({ face: yours, onFace, name, nick, onName, ways }: Props) {
   const lang = useLang()
+  const [friendsOpen, setFriendsOpen] = useState(false)
   const typed = (fn: () => void) => () => {
     if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
     fn()
@@ -58,6 +60,15 @@ export function Start({ face: yours, onFace, name, nick, onName, ways }: Props) 
             </div>
           </div>
         </>
+      ) : friendsOpen ? (
+        <>
+          <You face={face} name={name} nick={nick} onFace={turn} onName={onName} />
+          <FriendsMenu
+            onCreate={typed(ways.onFriends)}
+            onJoinCode={ways.onJoinCode}
+            onBack={() => setFriendsOpen(false)}
+          />
+        </>
       ) : (
         <>
           <You face={face} name={name} nick={nick} onFace={turn} onName={onName} />
@@ -66,7 +77,7 @@ export function Start({ face: yours, onFace, name, nick, onName, ways }: Props) 
               <PlayIcon />
               {t(lang, 'เล่นกับบอท', 'Play against bots')}
             </Option>
-            <Option onClick={typed(ways.onFriends)}>
+            <Option onClick={() => setFriendsOpen(true)}>
               <FriendsIcon />
               {t(lang, 'เล่นกับเพื่อน', 'Play with friends')}
             </Option>
@@ -74,6 +85,72 @@ export function Start({ face: yours, onFace, name, nick, onName, ways }: Props) 
         </>
       )}
     </Screen>
+  )
+}
+
+function FriendsMenu({
+  onCreate,
+  onJoinCode,
+  onBack,
+}: {
+  onCreate: () => void
+  onJoinCode: (code: string) => void
+  onBack: () => void
+}) {
+  const lang = useLang()
+  const [draftCode, setDraftCode] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const submit = () => {
+    const clean = asCode(draftCode.replace(/[^0-9a-z]/gi, ''))
+    if (!clean) {
+      setError(t(lang, 'กรุณากรอกรหัสห้องให้ถูกต้อง', 'Enter a valid room code'))
+      return
+    }
+    if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
+    onJoinCode(clean)
+  }
+  return (
+    <div className="actions">
+      <Option primary onClick={onCreate}>
+        <FriendsIcon />
+        {t(lang, 'สร้างห้องใหม่', 'Create a room')}
+      </Option>
+      <input
+        className="field well"
+        style={{ width: '100%', textAlign: 'center', letterSpacing: '0.18em', textTransform: 'uppercase' }}
+        value={draftCode}
+        placeholder={t(lang, 'กรอกรหัสห้อง', 'Enter room code')}
+        enterKeyHint="go"
+        autoCapitalize="characters"
+        autoCorrect="off"
+        autoComplete="off"
+        spellCheck={false}
+        aria-label={t(lang, 'รหัสห้อง', 'Room code')}
+        onChange={(e) => {
+          setDraftCode(e.target.value.toUpperCase())
+          if (error) setError(null)
+        }}
+        onKeyDown={(e) => {
+          if (e.nativeEvent.isComposing) return
+          if (e.key === 'Enter') submit()
+          if (e.key === 'Escape') onBack()
+        }}
+      />
+      {error && (
+        <p role="alert" style={{ margin: 0, textAlign: 'center', fontSize: '0.875rem', color: '#ff8a8a' }}>
+          {error}
+        </p>
+      )}
+      <div className="row">
+        <Option square aria-label={t(lang, 'กลับ', 'Back')} onClick={onBack}>
+          <LeaveIcon />
+        </Option>
+        <Option onClick={submit}>
+          <JoinIcon />
+          {t(lang, 'เข้าร่วมห้อง', 'Join room')}
+        </Option>
+      </div>
+    </div>
   )
 }
 
